@@ -79,7 +79,7 @@ More detail, with code, is in [addons/partii/README.md](addons/partii/README.md)
 ## Native builds (preview)
 
 `native/` is the GDExtension (Rust, over [partii-sdk](https://crates.io/crates/partii) 0.2.1, with
-[partii-account](https://crates.io/crates/partii-account) 0.2.2) that
+[partii-account](https://crates.io/crates/partii-account) and [partii-net](https://crates.io/crates/partii-net) 0.2.2) that
 brings the same calls to desktop exports. With its binaries in `addons/partii/bin/` (from the release
 zip), `Partii.backend()` is `"native"` and these work as on the web: `configure`, `sign_in` (this
 device's guest), `sign_in_with_browser` (the guest's progress merges into the account), `sign_out`,
