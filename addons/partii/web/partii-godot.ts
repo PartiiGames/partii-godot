@@ -188,7 +188,7 @@ const calls: Record<string, (...a: any[]) => Promise<unknown>> = {
 
 // Rooms (partii-net's engine, PROTOCOL.md; docs/GUIDE.md "Rooms"). The engine is loaded on the first
 // room call: GDScript evals ../partii-engine.js and passes ../partii-engine.wasm (base64) to roomsStart.
-// Play traffic is unreliable only (Sterling's netcode rule: the host runs the world, ring buffers, newest
+// Play traffic is unreliable only (the netcode rule: the host runs the world, ring buffers, newest
 // wins); sendSetup is the one reliable path and is not for gameplay. Events queue here and GDScript takes
 // them every frame with roomsPoll() (synchronous), as signals.
 let eng: any = null;
