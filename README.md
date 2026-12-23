@@ -117,7 +117,7 @@ Then, with [Playwright](https://playwright.dev) installed (`npm i playwright`, o
 |---|---|---|
 | `node tests/web/motion.mjs build/web` | nothing | An Android phone and an iPhone tilted the same way give the same `gravity()`; iOS asks for permission once, from a tap. |
 | `node tests/web/frame-motion.mjs build/web` | nothing | Inside a stand-in for Partii's frame (another origin, Partii's messages): Partii is asked first, its yes reloads the frame, then iOS is asked on the next tap and tilt goes live. |
-| `node tests/web/staging.mjs build/web` | a **staging** game: `PARTII_GAME`, `PARTII_KEY`, `PARTII_API` | Guest sign-in, save and load, a score and the board, analytics accepted. Skipped without them. |
+| `node tests/web/staging.mjs build/web` | a **staging** game: `PARTII_GAME`, `PARTII_KEY`, `PARTII_API` | Guest sign-in; three saves, a load and another save; a real conflict with another device (nothing lost); a score and the board; analytics accepted. Skipped without them. |
 
 Each has a hard time cap and fails if the page stops reporting for 30 s. The demo's `?probe=1` prints
 one `PROBE {json}` console line every 250 ms with its state; the tests read those lines.

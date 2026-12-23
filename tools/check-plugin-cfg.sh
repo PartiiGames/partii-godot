@@ -5,7 +5,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 CFG=addons/partii/plugin.cfg
-EXPECT_VERSION="${EXPECT_VERSION:-0.4.0}"
+EXPECT_VERSION="${EXPECT_VERSION:-0.4.1}"
 fail=0
 check() {
   got=$(sed -n "s/^$1=\"\\(.*\\)\"\$/\\1/p" "$CFG")

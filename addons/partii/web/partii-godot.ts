@@ -152,8 +152,10 @@ const calls: Record<string, (...a: any[]) => Promise<unknown>> = {
     try { const r: any = await need().savesGet(cfg!.game, slot); return { ok: true, data: r.save?.data ?? null, rev: r.save?.rev ?? 0 }; }
     catch (e) { if (e instanceof PartiiError && e.status === 404) return { ok: true, data: null, rev: 0 }; throw e; }
   },
+  // rev: the one the last load or save gave. Partii compares base_rev with its own and refuses (409) when another
+  // device wrote in between; without it every save after the first is refused.
   async save(slot: string, data: unknown, rev: number) {
-    try { const r: any = await need().savesPut(cfg!.game, slot, { data, rev }); return { ok: true, rev: r.save?.rev ?? r.rev ?? rev + 1 }; }
+    try { const r: any = await need().savesPut(cfg!.game, slot, { data, base_rev: rev }); return { ok: true, rev: r.save?.rev ?? r.rev ?? rev + 1 }; }
     catch (e) {
       // A newer save from another device: hand both to the game to merge.
       if (e instanceof PartiiError && e.status === 409) return { ok: false, reason: "conflict", theirs: (e.body as any)?.error?.theirs ?? (e.body as any)?.theirs ?? null };

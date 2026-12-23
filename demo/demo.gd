@@ -82,10 +82,19 @@ func _process(delta: float) -> void:
 
 ## Every call once, results kept for the probe line (tests/web/staging.mjs).
 func _auto() -> void:
-	var r := {}
+	var r := {"saves": []}
+	for i in 3:
+		count += 1
+		r.saves.append(await Partii.save_slot("main", {"count": count}))
+	r.load = await Partii.load_slot("main")
 	count += 1
 	r.save = await Partii.save_slot("main", {"count": count})
-	r.load = await Partii.load_slot("main")
+	# The test writes this slot as another device just before the next save: a conflict, then merged.
+	count += 1
+	r.conflict = await Partii.save_slot("main", {"count": count})
+	if r.conflict.get("reason") == "conflict":
+		r.merged = await _merge(r.conflict)
+	r.last = await Partii.load_slot("main")
 	r.score = await Partii.submit_score(BOARD, 42)
 	r.board = await Partii.leaderboard(BOARD, "all", 5)
 	Partii.track("demo_auto", {"count": count})
@@ -100,13 +109,16 @@ func _on_add() -> void:
 	if not r.get("ok"):
 		status.text = "Not saved: %s" % r.get("reason", "?")
 		if r.get("reason") == "conflict":
-			# A newer save from another device: take the bigger count, then save again.
-			var theirs = r.get("theirs")
-			if theirs is Dictionary and theirs.get("data") is Dictionary:
-				count = max(count, int(theirs.data.get("count", 0)))
-			await Partii.load_slot("main")
-			await Partii.save_slot("main", {"count": count})
+			await _merge(r)
 			_show()
+
+## A newer save from another device: take the bigger count, then save again.
+func _merge(conflict: Dictionary) -> Dictionary:
+	var theirs = conflict.get("theirs")
+	if theirs is Dictionary and theirs.get("data") is Dictionary:
+		count = max(count, int(theirs.data.get("count", 0)))
+	await Partii.load_slot("main")
+	return await Partii.save_slot("main", {"count": count})
 
 func _on_score() -> void:
 	# A game sends one score per run, at game over. Here the counter is the "score".
