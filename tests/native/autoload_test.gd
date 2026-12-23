@@ -31,6 +31,24 @@ func _ready() -> void:
 	while Partii.pending_saves() > 0 and Time.get_ticks_msec() - t < 15000:
 		await get_tree().process_frame
 	checks["load"] = int((await Partii.load_slot("progress")).get("data", {}).get("v", -1)) == v
+	# A save that isn't stored reaches the game (bad JSON: save_slot itself can't send that).
+	var failed := []
+	Partii.save_failed.connect(func(slot: String, reason: String, _message: String): failed.append([slot, reason]))
+	Partii._nat.write_save("progress", "{")
+	t = Time.get_ticks_msec()
+	while failed.is_empty() and Time.get_ticks_msec() - t < 15000:
+		await get_tree().process_frame
+	checks["save_failed"] = failed
+	# With PARTII_TEST_KEYCHAIN=1 (it writes to the OS store): a stored sign-in that has ended is this
+	# device's guest again, and the stored token is gone.
+	checks["ended_token"] = "skipped"
+	if OS.get_environment("PARTII_TEST_KEYCHAIN") == "1":
+		var before := str(Partii._nat.player_id())
+		if not Partii._nat.token_store(GAME, "pt_ended"):
+			return _done("no OS store here")
+		await Partii.configure(GAME, KEY, API)
+		s = await Partii.sign_in()
+		checks["ended_token"] = s.get("ok", false) and s.player.guest and s.player.id == before and Partii._nat.token_load(GAME) == ""
 	checks["has_rooms"] = Partii.has("rooms")
 
 	Partii.message.connect(func(from: int, bytes: PackedByteArray):
@@ -77,7 +95,7 @@ func _ready() -> void:
 	checks["host_to_guest"] = got_from_host
 	checks["guest_to_host"] = got_from_guest
 	checks["members"] = Partii.room().get("members", []).size()
-	var ok: bool = checks.configure and checks.sign_in and checks.save and checks.load and joined and got_from_host and got_from_guest and checks.members == 2
+	var ok: bool = checks.configure and checks.sign_in and checks.save and checks.load and failed == [["progress", "bad_json"]] and checks.ended_token and joined and got_from_host and got_from_guest and checks.members == 2
 	_done("" if ok else "a check failed")
 
 func _done(why: String) -> void:

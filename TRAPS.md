@@ -104,7 +104,8 @@ for i in st.get_node_count():
 - **`.gdextension` keys:** use `linux.x86_64`, not `linux.release.x86_64`. The headless editor is a
   debug build, so a release-only key loads nothing, and a script that names the class fails to parse.
 - **Saves are asynchronous.** `write_save` queues; `read_save` returns the slot as last stored, so
-  wait for `pending_writes() == 0` before reading back (or before quitting).
+  wait for `pending_writes() == 0` before reading back (or before quitting), then check
+  `take_save_error()` (`Partii.save_failed` in GDScript): 0 only means every write was answered.
 - **Only the slots passed to `start()` are mirrored.** Reading or writing any other slot does nothing.
 - **Headless Linux has no Secret Service,** so `token_store` returns false there; keep nothing then.
 - **Compiling godot-rust's bindings takes about 5 GB** of memory with a cold target folder; with

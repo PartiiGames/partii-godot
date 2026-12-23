@@ -78,7 +78,8 @@ More detail, with code, is in [addons/partii/README.md](addons/partii/README.md)
 
 ## Native builds (preview)
 
-`native/` is the GDExtension (Rust, over [partii-sdk](https://crates.io/crates/partii) 0.2.1) that
+`native/` is the GDExtension (Rust, over [partii-sdk](https://crates.io/crates/partii) 0.2.1, with
+[partii-account](https://crates.io/crates/partii-account) 0.2.2) that
 brings the same calls to desktop exports. With its binaries in `addons/partii/bin/` (from the release
 zip), `Partii.backend()` is `"native"` and these work as on the web: `configure`, `sign_in` (this
 device's guest), `sign_in_with_browser` (the guest's progress merges into the account), `sign_out`,
@@ -86,9 +87,12 @@ device's guest), `sign_in_with_browser` (the guest's progress merges into the ac
 `unlock`, `submit_score`, `leaderboard` (they answer `unavailable`).
 
 - List your save slots in the project setting `partii/save_slots` (default `["progress"]`): they are
-  fetched at sign-in. Saves queue and retry offline; `Partii.pending_saves()` is 0 once stored.
+  fetched at sign-in. Saves queue and retry offline. `Partii.pending_saves()` is 0 once
+  Partii has answered them all; the signal `save_failed(slot, reason, message)` names each one it didn't
+  store. That save isn't sent again: keep the progress and save it later.
 - A signed-in player's token is kept in the OS credential store (Keychain, Credential Manager, Secret
-  Service). `PARTII_NO_KEYCHAIN=1` turns that off (tests).
+  Service). `PARTII_NO_KEYCHAIN=1` turns that off (tests). When the sign-in has ended, the player is
+  this device's guest again and the stored token is removed.
 - Builds: Linux x86_64, macOS universal (arm64 + x86_64, macOS 11+, Developer ID signed and
   notarized), Windows x86_64 (tested on Windows 11 ARM under x64 emulation).
 - Web exports: add the exclude filter from Install step 3.

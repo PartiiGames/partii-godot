@@ -29,6 +29,9 @@ extends Node
 
 signal motion_changed(state: String)
 signal visibility_changed(visible: bool)
+## Native: a save Partii didn't store (save_slot only queues there). It isn't sent again: keep the
+## progress and save it again later. reason: "unauthorized", "banned", "network", "conflict", ...
+signal save_failed(slot: String, reason: String, message: String)
 
 const _JS := """
 (() => {
@@ -169,6 +172,11 @@ func _notification(what: int) -> void:
 func _process(_delta: float) -> void:
 	if _rooms_on:
 		_pump_rooms()
+	if _nat != null:
+		var err := str(_nat.take_save_error())
+		if err != "":
+			var e: Dictionary = JSON.parse_string(err)
+			save_failed.emit(str(e.slot), str(e.code), str(e.message))
 	if _s == null:
 		return
 	var v := bool(_s.visible)
@@ -245,6 +253,7 @@ func _version() -> String:
 func _start_native(token: String) -> void:
 	DirAccess.make_dir_recursive_absolute("user://partii")
 	var slots := PackedStringArray(ProjectSettings.get_setting("partii/save_slots", ["progress"]))
+	_started_token = token
 	_nat.start(_cfg.game, _cfg.key, _cfg.api, ProjectSettings.globalize_path("user://partii"), _version(), slots, token)
 
 ## The version is the project's application/config/version (Project Settings), for analytics.
@@ -268,6 +277,9 @@ func sign_in() -> Dictionary:
 				return {"ok": false, "reason": "offline", "message": str(_nat.error())}
 			await get_tree().process_frame
 		_player_token = str(_nat.player_token())
+		# The stored sign-in ended (partii-account went on as this device's guest): forget it.
+		if _started_token != "" and _player_token != _started_token and _nat.is_guest() and _keychain():
+			_nat.token_clear(str(_cfg.game))
 		return {"ok": true, "player": _native_player()}
 	if _sdk == null:
 		return {"ok": true, "player": {"id": "", "name": "", "guest": true}, "local": true}
@@ -312,6 +324,7 @@ func load_slot(slot: String) -> Dictionary:
 func save_slot(slot: String, data) -> Dictionary:
 	if _nat != null:
 		# Native saves queue and retry offline; partii-sdk merges a newer save from another device.
+		# ok: queued. save_failed says when one wasn't stored.
 		return {"ok": bool(_nat.write_save(slot, JSON.stringify(data)))}
 	if _sdk == null:
 		DirAccess.make_dir_recursive_absolute("user://partii")
@@ -357,7 +370,8 @@ func owns(item: String) -> bool:
 		return int(_nat.owns(item)) == 1
 	return _owned.has(item)
 
-## Writes Partii hasn't stored yet (native; wait for 0 before quitting when a save must not be lost).
+## Writes Partii hasn't answered yet (native; wait for 0 before quitting when a save must not be lost,
+## and connect save_failed: 0 doesn't mean stored).
 func pending_saves() -> int:
 	return int(_nat.pending_writes()) if _nat != null else 0
 
@@ -735,6 +749,8 @@ func _sync_room() -> void:
 
 var _cfg := {}
 var _player_token := ""
+## The token the account was started with: the stored one, a new sign-in's, or "" for the guest.
+var _started_token := ""
 
 ## The browser opened (or show these on a TV): code like "BCDF-2345" and the page to enter it on.
 signal browser_login_code(code: String, verify_url: String)

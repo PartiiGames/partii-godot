@@ -85,6 +85,13 @@ impl PartiiNative {
     fn pending_writes(&self) -> i64 {
         self.acct.as_ref().map_or(0, |a| a.pending_writes() as i64)
     }
+    /// A save Partii didn't store, once each, as {slot, code, message} JSON; "" when there's none.
+    #[func]
+    fn take_save_error(&self) -> GString {
+        self.acct.as_ref().and_then(|a| a.take_save_error()).map_or_else(String::new, |e| {
+            serde_json::json!({"slot": e.slot, "code": e.code, "message": e.message}).to_string()
+        }).pipe_gs()
+    }
     #[func]
     fn owns(&self, sku: GString) -> i32 {
         match self.acct.as_ref().and_then(|a| a.owns(&sku.to_string())) {
