@@ -571,11 +571,17 @@ func kick(mid: int) -> void:
 		_call("kick", [mid])
 
 ## Host only: room fields (meta, joinable, ...). The reliable channel for game state that must arrive.
-func update_room(patch: Dictionary) -> void:
+## → {ok, room} once Partii took it | {ok: false, reason, message, field}: field names what was wrong
+## ("listing.name" with listing_rejected). No need to await it if you don't need the answer.
+func update_room(patch: Dictionary) -> Dictionary:
 	if _nat != null:
-		_nat.update_room(JSON.stringify(patch))
-	else:
-		_call("updateRoom", [patch])
+		return await _answer(_nat.update_room(JSON.stringify(patch)))
+	return await _call_room("updateRoom", [patch])
+
+func _call_room(name: String, args: Array) -> Dictionary:
+	var r := await _call(name, args)
+	_sync_room()
+	return r
 
 func _listing(l) -> Variant:
 	if not l is Dictionary:
@@ -584,26 +590,24 @@ func _listing(l) -> Variant:
 	d.merge(l, true)
 	return d
 
-## Host only: list the room in lobbies (or null to unlist).
-func set_listing(listing) -> void:
+## Host only: list the room in lobbies (or null to unlist). Answers like update_room.
+func set_listing(listing) -> Dictionary:
 	if _nat != null:
 		var meta: Dictionary = (_room.get("meta", {}) as Dictionary).duplicate() if _room.get("meta") is Dictionary else {}
 		meta["listing"] = _listing(listing)
-		_nat.update_room(JSON.stringify({"meta": meta}))
-	else:
-		_call("setListing", [listing])
+		return await update_room({"meta": meta})
+	return await _call_room("setListing", [listing])
 
-## Your own name and/or meta (null keeps it); the others get member_updated.
-func update_me(name = null, meta = null) -> void:
+## Your own name and/or meta (null keeps it); the others get member_updated. Answers like update_room.
+func update_me(name = null, meta = null) -> Dictionary:
 	if _nat != null:
 		var p := {}
 		if name != null:
 			p["name"] = name
 		if meta != null:
 			p["meta"] = meta
-		_nat.update_me(JSON.stringify(p))
-	else:
-		_call("updateMe", [name, meta])
+		return await _answer(_nat.update_me(JSON.stringify(p)))
+	return await _call_room("updateMe", [name, meta])
 
 ## Play traffic: unreliable, at most 1199 bytes. to: a member's mid or Partii.BROADCAST.
 func send(to: int, bytes: PackedByteArray) -> void:
@@ -686,8 +690,13 @@ func _pump_rooms() -> void:
 			match ev:
 				"created", "joined":
 					_answers[int(e.get("req", -1))] = {"ok": true, "room": e.get("room", {})}
+				"updated":
+					_room = e.get("room", _room)
+					_answers[int(e.get("req", -1))] = {"ok": true, "room": e.get("room", {})}
+					continue
 				"failed":
-					_answers[int(e.get("req", -1))] = {"ok": false, "reason": str(e.get("code", "")), "message": str(e.get("message", ""))}
+					var field = e.get("field")
+					_answers[int(e.get("req", -1))] = {"ok": false, "reason": str(e.get("code", "")), "message": str(e.get("message", "")), "field": field if field != null else ""}
 					continue
 				"member_joined", "member_updated":
 					_native_member(e.get("member", {}))

@@ -44,6 +44,14 @@ func _ready() -> void:
 	if not r.get("ok", false):
 		_error = "%s: %s" % [r.get("reason", ""), r.get("message", "")]
 		_report()
+	elif _role == "host":
+		# Partii answers each update: a good listing, then one with no name.
+		var yes := await Partii.set_listing({"name": "rooms test"})
+		var no := await Partii.set_listing({"name": ""})
+		await Partii.set_listing(null)
+		_probe({"ev": "listing", "accepted": yes.get("ok", false), "refused": no.get("field", "")})
+		if not yes.get("ok", false) or no.get("field", "") != "listing.name":
+			_error = "listing: %s, %s" % [yes, no]
 
 func _process(delta: float) -> void:
 	if not Partii.in_room():

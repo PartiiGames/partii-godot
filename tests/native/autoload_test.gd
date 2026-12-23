@@ -71,6 +71,20 @@ func _ready() -> void:
 	checks["room"] = code
 	checks["is_host"] = Partii.is_host()
 
+	# Two updates under way at once: each gets its own answer, and a refused listing names the field.
+	var answers := {}
+	var update := func(name: String): answers[name] = await Partii.set_listing({"name": name})
+	update.call("autoload test")
+	update.call("")
+	t = Time.get_ticks_msec()
+	while answers.size() < 2 and Time.get_ticks_msec() - t < 15000:
+		await get_tree().process_frame
+	checks["listed"] = answers.get("autoload test", {}).get("ok", false) and Partii.room().meta.listing.name == "autoload test"
+	var no: Dictionary = answers.get("", {})
+	checks["refused"] = [no.get("reason", ""), no.get("field", "")]
+	checks["renamed"] = (await Partii.update_me("Ada")).get("ok", false)
+	await Partii.set_listing(null)
+
 	# The second member: its own engine, this device's guest token (the same player, a second seat).
 	guest = ClassDB.instantiate("PartiiNative")
 	var dir := ProjectSettings.globalize_path("user://partii-guest")
@@ -105,7 +119,7 @@ func _ready() -> void:
 	checks["host_to_guest"] = got_from_host
 	checks["guest_to_host"] = got_from_guest
 	checks["members"] = Partii.room().get("members", []).size()
-	var ok: bool = checks.configure and checks.sign_in and checks.save and checks.load and failed == [["progress", "bad_json"]] and checks.changes == ["sign_in_ended", "signed_out"] and checks.ended_token and joined and got_from_host and got_from_guest and checks.members == 2
+	var ok: bool = checks.configure and checks.sign_in and checks.save and checks.load and failed == [["progress", "bad_json"]] and checks.changes == ["sign_in_ended", "signed_out"] and checks.ended_token and joined and got_from_host and got_from_guest and checks.members == 2 and checks.listed and checks.renamed and checks.refused == ["listing_rejected", "listing.name"]
 	_done("" if ok else "a check failed")
 
 func _done(why: String) -> void:

@@ -206,7 +206,7 @@ function pump() {
   for (const e of evs) {
     switch (e.ev) {
       case "created": case "joined": case "resumed": if (e.room) roomNow = e.room; break;
-      case "room_updated": roomNow = e.room; break;
+      case "room_updated": case "updated": roomNow = e.room; break;
       case "member_joined": case "member_updated": setMember(e.member); break;
       case "member_left": if (roomNow) roomNow.members = roomNow.members.filter((x: any) => x.mid !== e.mid); break;
       case "member_away": case "member_suspended": setStatus(e.mid, "suspended"); break;
@@ -216,7 +216,8 @@ function pump() {
       case "rate_limited": continue; // the Failed that follows carries it
     }
     const r = typeof e.req === "number" ? pending.get(e.req) : undefined;
-    if (r && (e.ev === "created" || e.ev === "joined" || e.ev === "failed")) { pending.delete(e.req); r(e); if (e.ev === "failed") continue; }
+    if (r && ["created", "joined", "updated", "failed"].includes(e.ev)) { pending.delete(e.req); r(e); }
+    if (e.ev === "updated" || e.ev === "failed") continue; // only the caller's answer
     queue.push(e);
   }
 }
@@ -225,7 +226,7 @@ const answer = (req: number) => new Promise<any>((res) => {
   const t = setInterval(() => { pump(); if (!pending.has(req)) clearInterval(t); }, 20);
   setTimeout(() => { if (pending.delete(req)) { clearInterval(t); res({ ev: "failed", code: "timeout", message: "no answer from Partii in 20 s" }); } }, 20_000);
 });
-const roomReply = (e: any) => (e.ev === "failed" ? { ok: false, reason: e.code, message: e.message } : { ok: true, room: e.room });
+const roomReply = (e: any) => (e.ev === "failed" ? { ok: false, reason: e.code, message: e.message, field: e.field ?? "" } : { ok: true, room: e.room });
 const needRooms = () => { if (!eng) throw new PartiiError("rooms_not_started", "the rooms engine isn't loaded", "", 0, null); return eng; };
 document.addEventListener("visibilitychange", () => { if (!eng) return; if (document.visibilityState === "hidden") eng.away(); else eng.back(); });
 addEventListener("pagehide", () => eng?.away());
@@ -257,9 +258,9 @@ Object.assign(calls, {
   async leaveRoom() { eng?.leave(); roomNow = null; return { ok: true }; },
   async kick(mid: number) { needRooms().kick(mid); return { ok: true }; },
   // patch: room fields as PROTOCOL.md "update" (meta, joinable, ...); host only.
-  async updateRoom(patch: any) { needRooms().update(JSON.stringify(patch ?? {})); return { ok: true }; },
-  async setListing(l: any) { needRooms().update(JSON.stringify({ meta: { ...(roomNow?.meta ?? {}), listing: listing(l) } })); return { ok: true }; },
-  async updateMe(name: string | null, meta: any) { needRooms().memberUpdate(JSON.stringify({ ...(name != null ? { name } : {}), ...(meta != null ? { meta } : {}) })); return { ok: true }; },
+  async updateRoom(patch: any) { return roomReply(await answer(needRooms().update(JSON.stringify(patch ?? {})))); },
+  async setListing(l: any) { return calls.updateRoom({ meta: { ...(roomNow?.meta ?? {}), listing: listing(l) } }); },
+  async updateMe(name: string | null, meta: any) { return roomReply(await answer(needRooms().memberUpdate(JSON.stringify({ ...(name != null ? { name } : {}), ...(meta != null ? { meta } : {}) })))); },
   // Lobbies (sdk/ts lobbies.ts): the open rooms, nearest first; quickPlay: the best one's code, or null (then host).
   async listLobbies(q: any = {}) {
     const p: Record<string, string> = {};

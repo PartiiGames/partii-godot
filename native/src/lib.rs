@@ -169,13 +169,13 @@ impl PartiiNative {
     fn message_bytes(&self, i: i64) -> PackedByteArray {
         self.msgs.get(i as usize).map(|b| PackedByteArray::from(b.as_slice())).unwrap_or_default()
     }
-    /// Your own name and/or meta: {name?, meta?}.
+    /// Your own name and/or meta: {name?, meta?}. The request id: an updated or failed event answers it.
     #[func]
-    fn update_me(&self, patch_json: GString) {
-        if let Some(e) = &self.net {
+    fn update_me(&self, patch_json: GString) -> i64 {
+        self.net.as_ref().map_or(-1, |e| {
             let p = json(&patch_json);
-            e.member_update(p["name"].as_str(), p.get("meta").cloned().filter(|m| !m.is_null()));
-        }
+            e.member_update(p["name"].as_str(), p.get("meta").cloned().filter(|m| !m.is_null())) as i64
+        })
     }
     /// The app went to the background: keep the seat (other members get member_away).
     #[func]
@@ -216,11 +216,10 @@ impl PartiiNative {
             e.leave();
         }
     }
+    /// Room fields. The request id: an updated or failed event answers it.
     #[func]
-    fn update_room(&self, patch_json: GString) {
-        if let Some(e) = &self.net {
-            e.update(json(&patch_json));
-        }
+    fn update_room(&self, patch_json: GString) -> i64 {
+        self.net.as_ref().map_or(-1, |e| e.update(json(&patch_json)) as i64)
     }
     #[func]
     fn kick(&self, mid: i64) {

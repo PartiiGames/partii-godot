@@ -68,8 +68,8 @@ func _on_message(from: int, bytes: PackedByteArray):
 | `quick_play({mode, region})` | `{ok, code}`: the best open lobby, or `code` null (then host one). |
 | `list_lobbies({mode, region, sort, limit})` | `{ok, enabled, lobbies: [{code, name, mode, map, players, max, region, ...}]}` for a server browser. |
 | `send(to, bytes)` | **Unreliable only**, at most 1199 bytes. `to` is a member's `mid` or `Partii.BROADCAST`. |
-| `update_room(patch)`, `set_listing(l)` | Host only. Room `meta` is the reliable channel: state that must arrive (the map, the round, scores between rounds). |
-| `update_me(name, meta)` | Your own member meta, also reliable (ready, team, skin). |
+| `update_room(patch)`, `set_listing(l)` | Host only. Room `meta` is the reliable channel: state that must arrive (the map, the round, scores between rounds). `await` it for the answer: `{ok, room}`, or `{ok: false, reason, message, field}` (`field` is what was wrong, such as `listing.name` with `listing_rejected`). |
+| `update_me(name, meta)` | Your own member meta, also reliable (ready, team, skin). Answers like `update_room`. |
 | `send_reliable_setup(to, bytes)` | **Not for gameplay.** A rare one-off (a seed, a loadout) when meta doesn't fit. |
 | `leave_room()`, `kick(mid)`, `room()`, `in_room()`, `my_mid()`, `is_host()`, `online()`, `net_stats()` | |
 
