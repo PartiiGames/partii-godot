@@ -7,5 +7,5 @@ publish = false
 path = "src/lib.rs"
 [dependencies]
 # Same pin as platform/crates/partii-engine (the web build: no "native" feature).
-partii-net = { git = "https://github.com/PartiiGames/partii-sdk", rev = "4bb16c3", default-features = false }
+partii-net = { git = "https://github.com/PartiiGames/partii-sdk", rev = "f0dd618827edc2e68b3cff59fcf15b1b1a1d88a8", default-features = false }
 [workspace]

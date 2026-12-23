@@ -150,8 +150,8 @@ dependencies = [
 
 [[package]]
 name = "partii-net"
-version = "0.2.0"
-source = "git+https://github.com/PartiiGames/partii-sdk?rev=4bb16c3#4bb16c3d0a39e7757da06a786b7b6b359d509bb5"
+version = "0.3.0"
+source = "git+https://github.com/PartiiGames/partii-sdk?rev=f0dd618827edc2e68b3cff59fcf15b1b1a1d88a8#f0dd618827edc2e68b3cff59fcf15b1b1a1d88a8"
 dependencies = [
  "base64",
  "getrandom",
@@ -169,13 +169,13 @@ dependencies = [
 
 [[package]]
 name = "partii-netcode"
-version = "0.2.0"
-source = "git+https://github.com/PartiiGames/partii-sdk?rev=4bb16c3#4bb16c3d0a39e7757da06a786b7b6b359d509bb5"
+version = "0.3.0"
+source = "git+https://github.com/PartiiGames/partii-sdk?rev=f0dd618827edc2e68b3cff59fcf15b1b1a1d88a8#f0dd618827edc2e68b3cff59fcf15b1b1a1d88a8"
 
 [[package]]
 name = "partii-protocol"
-version = "0.2.0"
-source = "git+https://github.com/PartiiGames/partii-sdk?rev=4bb16c3#4bb16c3d0a39e7757da06a786b7b6b359d509bb5"
+version = "0.3.0"
+source = "git+https://github.com/PartiiGames/partii-sdk?rev=f0dd618827edc2e68b3cff59fcf15b1b1a1d88a8#f0dd618827edc2e68b3cff59fcf15b1b1a1d88a8"
 dependencies = [
  "serde",
  "serde_json",
