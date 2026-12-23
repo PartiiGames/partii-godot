@@ -18,6 +18,8 @@ func _ready() -> void:
 	checks["backend"] = Partii.backend()
 	if Partii.backend() != "native":
 		return _done("backend is %s, not native" % Partii.backend())
+	var changes := []
+	Partii.player_changed.connect(func(player: Dictionary): changes.append(player.reason))
 	checks["configure"] = (await Partii.configure(GAME, KEY, API)).get("ok", false)
 	var s: Dictionary = await Partii.sign_in()
 	checks["sign_in"] = s.get("ok", false)
@@ -39,6 +41,14 @@ func _ready() -> void:
 	while failed.is_empty() and Time.get_ticks_msec() - t < 15000:
 		await get_tree().process_frame
 	checks["save_failed"] = failed
+	# A fresh guest is no change; an ended sign-in and a sign-out each say so once.
+	Partii._start_native("pt_ended")
+	await Partii.sign_in()
+	await Partii.sign_in()
+	await Partii.configure(GAME, KEY, API)
+	await Partii.sign_in()
+	await Partii.sign_out()
+	checks["changes"] = changes.duplicate()
 	# With PARTII_TEST_KEYCHAIN=1 (it writes to the OS store): a stored sign-in that has ended is this
 	# device's guest again, and the stored token is gone.
 	checks["ended_token"] = "skipped"
@@ -48,7 +58,7 @@ func _ready() -> void:
 			return _done("no OS store here")
 		await Partii.configure(GAME, KEY, API)
 		s = await Partii.sign_in()
-		checks["ended_token"] = s.get("ok", false) and s.player.guest and s.player.id == before and Partii._nat.token_load(GAME) == ""
+		checks["ended_token"] = s.get("ok", false) and s.player.guest and s.player.id == before and Partii._nat.token_load(GAME) == "" and changes.back() == "sign_in_ended"
 	checks["has_rooms"] = Partii.has("rooms")
 
 	Partii.message.connect(func(from: int, bytes: PackedByteArray):
@@ -95,7 +105,7 @@ func _ready() -> void:
 	checks["host_to_guest"] = got_from_host
 	checks["guest_to_host"] = got_from_guest
 	checks["members"] = Partii.room().get("members", []).size()
-	var ok: bool = checks.configure and checks.sign_in and checks.save and checks.load and failed == [["progress", "bad_json"]] and checks.ended_token and joined and got_from_host and got_from_guest and checks.members == 2
+	var ok: bool = checks.configure and checks.sign_in and checks.save and checks.load and failed == [["progress", "bad_json"]] and checks.changes == ["sign_in_ended", "signed_out"] and checks.ended_token and joined and got_from_host and got_from_guest and checks.members == 2
 	_done("" if ok else "a check failed")
 
 func _done(why: String) -> void:

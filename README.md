@@ -78,8 +78,7 @@ More detail, with code, is in [addons/partii/README.md](addons/partii/README.md)
 
 ## Native builds (preview)
 
-`native/` is the GDExtension (Rust, over [partii-sdk](https://crates.io/crates/partii) 0.2.1, with
-[partii-account](https://crates.io/crates/partii-account) and [partii-net](https://crates.io/crates/partii-net) 0.2.2) that
+`native/` is the GDExtension (Rust, over [partii-sdk](https://crates.io/crates/partii) 0.3.0) that
 brings the same calls to desktop exports. With its binaries in `addons/partii/bin/` (from the release
 zip), `Partii.backend()` is `"native"` and these work as on the web: `configure`, `sign_in` (this
 device's guest), `sign_in_with_browser` (the guest's progress merges into the account), `sign_out`,
@@ -93,6 +92,13 @@ device's guest), `sign_in_with_browser` (the guest's progress merges into the ac
 - A signed-in player's token is kept in the OS credential store (Keychain, Credential Manager, Secret
   Service). `PARTII_NO_KEYCHAIN=1` turns that off (tests). When the sign-in has ended, the player is
   this device's guest again and the stored token is removed.
+- The signal `player_changed(player)` says who plays now, and `player.reason` why: `signed_in`,
+  `signed_out`, `sign_in_ended` or `player_gone`. Connect it before `sign_in()`, and tell the player:
+
+  ```gdscript
+  Partii.player_changed.connect(func(player):
+      if player.reason == "sign_in_ended": show_message("You've been signed out. Sign in again."))
+  ```
 - Builds: Linux x86_64, macOS universal (arm64 + x86_64, macOS 11+, Developer ID signed and
   notarized), Windows x86_64 (tested on Windows 11 ARM under x64 emulation).
 - Web exports: add the exclude filter from Install step 3.

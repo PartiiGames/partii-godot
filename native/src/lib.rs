@@ -2,7 +2,7 @@
 //! `PartiiNative` when the GDExtension is loaded: the same GDScript calls as the web backend.
 //! Everything here polls; partii-sdk does its network work on background threads.
 use godot::prelude::*;
-use partii::account::{Account, AccountConfig};
+use partii::account::{Account, AccountConfig, PlayerChange};
 use partii::net::{Config as NetConfig, Engine};
 
 struct PartiiExtension;
@@ -91,6 +91,17 @@ impl PartiiNative {
         self.acct.as_ref().and_then(|a| a.take_save_error()).map_or_else(String::new, |e| {
             serde_json::json!({"slot": e.slot, "code": e.code, "message": e.message}).to_string()
         }).pipe_gs()
+    }
+    /// Why the player changed, once: "signed_in", "sign_in_ended", "player_gone"; "" when they didn't.
+    #[func]
+    fn take_player_change(&self) -> GString {
+        match self.acct.as_ref().and_then(|a| a.take_player_change()) {
+            None => "",
+            Some(PlayerChange::SignInEnded) => "sign_in_ended",
+            Some(PlayerChange::PlayerGone) => "player_gone",
+            Some(_) => "signed_in",
+        }
+        .into()
     }
     #[func]
     fn owns(&self, sku: GString) -> i32 {

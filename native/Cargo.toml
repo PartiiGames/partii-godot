@@ -11,11 +11,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 godot = "=0.5.5"
-partii = { version = "0.2.1", default-features = false, features = ["account", "net"] }
-# At least 0.2.2: an ended sign-in becomes the guest, and take_save_error says why a save failed.
-partii-account = "0.2.2"
-# At least 0.2.2: rooms work beside ureq 3.6, which partii-account uses.
-partii-net = { version = "0.2.2", default-features = false }
+partii = { version = "0.3.0", default-features = false, features = ["account", "net"] }
 serde_json = "1"
 
 # The player's sign-in token in the OS store: Keychain (macOS), Credential Manager (Windows),

@@ -280,7 +280,11 @@ func sign_in() -> Dictionary:
 		# The stored sign-in ended (partii-account went on as this device's guest): forget it.
 		if _started_token != "" and _player_token != _started_token and _nat.is_guest() and _keychain():
 			_nat.token_clear(str(_cfg.game))
-		return {"ok": true, "player": _native_player()}
+		var me := _native_player()
+		var why := str(_nat.take_player_change())
+		if why != "":
+			_player_changed(me, why)
+		return {"ok": true, "player": me}
 	if _sdk == null:
 		return {"ok": true, "player": {"id": "", "name": "", "guest": true}, "local": true}
 	var r := await _call("signIn")
@@ -297,7 +301,7 @@ func sign_out() -> Dictionary:
 	_start_native("")
 	var r := await sign_in()
 	if r.get("ok"):
-		player_changed.emit(r.player)
+		_player_changed(r.player, "signed_out")
 		if _rooms_on:
 			_nat.rooms_auth(_player_token)
 	return r
@@ -754,7 +758,15 @@ var _started_token := ""
 
 ## The browser opened (or show these on a TV): code like "BCDF-2345" and the page to enter it on.
 signal browser_login_code(code: String, verify_url: String)
+## Native: someone else plays now. player.reason says why: "signed_in", "signed_out" (your sign_out()),
+## "sign_in_ended" (signed out elsewhere, or too long ago: say "You've been signed out. Sign in again."),
+## or "player_gone" (deleted, or merged into an account). After the last three it's this device's guest.
+## Connect before sign_in(): a stored sign-in that has ended is told there, once.
 signal player_changed(player: Dictionary)
+
+func _player_changed(player: Dictionary, reason: String) -> void:
+	player["reason"] = reason
+	player_changed.emit(player)
 
 func _api_post(path: String, body: Dictionary) -> Dictionary:
 	return await _api("POST", path, body, false)
@@ -830,7 +842,7 @@ func sign_in_with_browser(return_url := "") -> Dictionary:
 					if _rooms_on:
 						_nat.rooms_auth(_player_token)
 				var pl: Dictionary = p.get("player", {})
-				player_changed.emit(pl)
+				_player_changed(pl, "signed_in")
 				return {"ok": true, "player": pl, "merged": p.get("merged", false)}
 			"denied":
 				return {"ok": false, "reason": str(p.get("reason", "denied")), "message": str(p.get("message", ""))}
