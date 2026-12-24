@@ -130,6 +130,7 @@ var _visible := true
 var _sdk: JavaScriptObject = null
 ## The GDExtension (native desktop builds with addons/partii/bin/), else null.
 var _nat: RefCounted = null
+var _nat_old := false
 var _cb: JavaScriptObject = null
 var _next_id := 0
 var _owned := {}
@@ -160,6 +161,10 @@ func _ready() -> void:
 			push_warning("Partii: partii-sdk.js isn't in the export (add addons/partii/partii-sdk.js to include_filter)")
 	elif ClassDB.class_exists("PartiiNative"):
 		_nat = ClassDB.instantiate("PartiiNative")
+		# A plugin updated without its binaries (the Asset Library's zip has none) goes on with the older ones.
+		_nat_old = not _nat.has_method("take_save_error")
+		if _nat_old:
+			push_warning("Partii: the libraries in addons/partii/bin are older than this plugin. Everything goes on as before, but save_failed isn't sent and update_room, set_listing and update_me can't answer. Get the new ones from the release zip.")
 	if _web:
 		# The page's start script (partii-start.js) hears of the first frame from here as well.
 		await RenderingServer.frame_post_draw
@@ -176,7 +181,7 @@ func _notification(what: int) -> void:
 func _process(_delta: float) -> void:
 	if _rooms_on:
 		_pump_rooms()
-	if _nat != null:
+	if _nat != null and not _nat_old:
 		var err := str(_nat.take_save_error())
 		if err != "":
 			var e: Dictionary = JSON.parse_string(err)
@@ -285,7 +290,7 @@ func sign_in() -> Dictionary:
 		if _started_token != "" and _player_token != _started_token and _nat.is_guest() and _keychain():
 			_nat.token_clear(str(_cfg.game))
 		var me := _native_player()
-		var why := str(_nat.take_player_change())
+		var why := "" if _nat_old else str(_nat.take_player_change())
 		if why != "":
 			_player_changed(me, why)
 		return {"ok": true, "player": me}
@@ -579,8 +584,14 @@ func kick(mid: int) -> void:
 ## ("listing.name" with listing_rejected). No need to await it if you don't need the answer.
 func update_room(patch: Dictionary) -> Dictionary:
 	if _nat != null:
-		return await _answer(_nat.update_room(JSON.stringify(patch)))
+		return await _updated(_nat.update_room(JSON.stringify(patch)))
 	return await _call_room("updateRoom", [patch])
+
+## req is null with older binaries: they send the update and don't say what became of it.
+func _updated(req) -> Dictionary:
+	if req == null:
+		return {"ok": false, "reason": "unavailable", "message": "Sent, but these older libraries in addons/partii/bin don't say whether Partii took it.", "field": ""}
+	return await _answer(req)
 
 func _call_room(name: String, args: Array) -> Dictionary:
 	var r := await _call(name, args)
@@ -610,7 +621,7 @@ func update_me(name = null, meta = null) -> Dictionary:
 			p["name"] = name
 		if meta != null:
 			p["meta"] = meta
-		return await _answer(_nat.update_me(JSON.stringify(p)))
+		return await _updated(_nat.update_me(JSON.stringify(p)))
 	return await _call_room("updateMe", [name, meta])
 
 ## Play traffic: unreliable, at most 1199 bytes. to: a member's mid or Partii.BROADCAST.
