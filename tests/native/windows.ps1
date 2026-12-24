@@ -41,8 +41,9 @@ foreach ($t in "native/gdext_test", "native/autoload_test", "compat/old_game") {
   if ($code -eq 0 -and $r -and $r.pass) { Write-Output "PASS $t"; continue }
   $failed++
   $no = if ($r) { ($r.checks.PSObject.Properties | Where-Object { $_.Value -is [bool] -and -not $_.Value }).Name -join ", " } else { "no result" }
-  $loaded = -not (Select-String -Path "$tmp/out.txt", "$tmp/err.txt" -Pattern "Can't open dynamic library|GDExtension.*(error|fail)" -Quiet)
-  Write-Output "FAIL ${t}: exit $code; false: $no; library loaded: $loaded"
+  Write-Output "FAIL ${t}: exit $code; false: $no"
+  # Godot's own words about the library, and nothing else of its output.
+  Select-String -Path "$tmp/out.txt", "$tmp/err.txt" -Pattern "GDExtension|dynamic library|entry point|entry symbol" | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique -First 5 | ForEach-Object { Write-Output "  $_" }
 }
 if ($failed) { Write-Output "$failed failed"; exit 1 }
 Write-Output "ALL PASS"
