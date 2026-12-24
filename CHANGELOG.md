@@ -5,7 +5,8 @@
 **`update_room`, `set_listing` and `update_me` now answer.** `await` them to get `{ok: true, room}` once Partii
 took the change, or `{ok: false, reason, message, field}` when it didn't: `field` names what was wrong
 (`listing.name`). Before, a refused listing was silent. A game that calls them without `await` and ignores
-the answer needs no change.
+the answer needs no change, unless its project turns Godot's `missing_await` or `return_value_discarded`
+warning into an error (both are off by default): then write `await` or assign the answer.
 
 - **Saves:** on desktop, the new signal `save_failed(slot, reason, message)` names a save Partii didn't store. It
   isn't sent again: keep the progress and save it later. `pending_saves()` at 0 means answered, not stored.

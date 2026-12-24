@@ -21,7 +21,7 @@ func _ready() -> void:
 	await Partii.sign_in()
 	if not await _host("first"):
 		return
-	# One after the other, as fast as a game does it.
+	# Two at once: the last one stays (Partii's edge makes a session's changes in order; before that, half the time the first did).
 	Partii.set_listing({"name": "old game"})
 	checks["listed"] = await _until(func(): return str(_meta().get("listing", {}).get("name", "")) == "old game")
 	Partii.update_room({"meta": {"round": 1}})
