@@ -1,8 +1,8 @@
 #!/bin/bash
 # Builds the native libraries for a release into dist/native/, from native/Cargo.lock.
-#   tools/build-native.sh linux      on Linux, with cargo-zigbuild 0.25.1 and zig 0.17.1, as .github/workflows/linux.yml (glibc 2.31 and later)
-#   tools/build-native.sh windows    on Windows, with Microsoft's C++ tools, in Git's bash (.github/workflows/windows.yml)
-#   tools/build-native.sh macos      on a Mac: universal, macOS 11 and later, signed and notarized
+#   tools/build-native.sh linux windows    on Linux, with cargo-zigbuild 0.25.1 and zig 0.17.1, as .github/workflows
+#                                          (Linux: glibc 2.31 and later; Windows: 10 and later)
+#   tools/build-native.sh macos            on a Mac: universal, macOS 11 and later, signed and notarized
 # macos needs SIGN_IDENTITY ("Developer ID Application: ...") and NOTARY_PROFILE (a `notarytool store-credentials`
 # profile), or ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID instead of the profile.
 set -euo pipefail
@@ -25,15 +25,14 @@ for what in "$@"; do
       cp "$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/release/libpartii_godot.so" "$O/libpartii_godot.linux.x86_64.so"
       entry "The Linux library" "$(nm -D --defined-only "$O/libpartii_godot.linux.x86_64.so")" ;;
     windows)
-      [ "${OS:-}" = Windows_NT ] || { echo "windows builds on Windows only"; exit 2; }
-      rustup target add x86_64-pc-windows-msvc
-      rustup component add llvm-tools
-      # crt-static: players need no Visual C++ package. Brepro: no link time in the file. The assembly of aws-lc comes built.
-      RUSTFLAGS="-C target-feature=+crt-static -C link-arg=/Brepro --remap-path-prefix=$(cygpath -w "${CARGO_HOME:-$HOME/.cargo}")=~/.cargo --remap-path-prefix=$(cygpath -w "$PWD")=partii-godot" \
-        AWS_LC_SYS_PREBUILT_NASM=1 CARGO_TARGET_DIR="$(cygpath -w "$CARGO_TARGET_DIR")" \
-        cargo build --release --locked --manifest-path native/Cargo.toml --target x86_64-pc-windows-msvc
-      cp "$CARGO_TARGET_DIR/x86_64-pc-windows-msvc/release/partii_godot.dll" "$O/partii_godot.windows.x86_64.dll"
-      entry "The Windows library" "$("$(cygpath -u "$(rustc --print target-libdir)")/../bin/llvm-readobj.exe" --coff-exports "$O/partii_godot.windows.x86_64.dll" | tr -d '\r')" ;;
+      rustup target add x86_64-pc-windows-gnu
+      # SOURCE_DATE_EPOCH: no link time in the file, so every build of a commit is the same.
+      # cargo-zigbuild leaves out rustc's list of exports, so the linker gets Godot's one from here.
+      def="$PWD/dist/partii_godot.def"; printf 'EXPORTS\n    gdext_rust_init\n' > "$def"
+      SOURCE_DATE_EPOCH=1 cargo-zigbuild rustc --release --locked --lib --manifest-path native/Cargo.toml \
+        --target x86_64-pc-windows-gnu -- -C link-arg="$def"
+      cp "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/release/partii_godot.dll" "$O/partii_godot.windows.x86_64.dll"
+      entry "The Windows library" "$(objdump -p "$O/partii_godot.windows.x86_64.dll")" ;;
     macos)
       [ "$(uname)" = Darwin ] || { echo "macos builds on a Mac only"; exit 2; }
       : "${SIGN_IDENTITY:?}"
