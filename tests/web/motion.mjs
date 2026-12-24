@@ -16,6 +16,7 @@ const G = 9.80665;
 async function phone(name, device, reading, ios) {
   const ctx = await browser.newContext({ ...devices[device] });
   await ctx.addInitScript(({ reading, ios }) => {
+    if (!window.DeviceMotionEvent) return; // The blank page before the game: not a secure page, so it has none.
     if (ios) { window.__perms = 0; DeviceMotionEvent.requestPermission = () => { window.__perms++; return Promise.resolve("granted"); }; }
     setInterval(() => window.dispatchEvent(new DeviceMotionEvent("devicemotion", { accelerationIncludingGravity: reading, interval: 16 })), 16);
   }, { reading, ios });
@@ -27,7 +28,7 @@ async function phone(name, device, reading, ios) {
     const vp = page.viewportSize();
     await page.touchscreen.tap(vp.width / 2, 40);
   }
-  const p = await w.until(`${name}: tilt live`, (p) => p.motion === "granted" && p.live === true);
+  const p = await w.until(`${name}: tilt live`, (p) => p.motion === "granted" && p.live === true && p.g.some((v) => v !== 0)); // iOS says yes a moment before its first reading.
   r.log(name, "gravity", JSON.stringify(p.g));
   if (!p.g.every((v, i) => near(v, want[i]))) r.fail(`${name}: gravity ${JSON.stringify(p.g)}, want ${JSON.stringify(want)}`);
   if (ios) { const n = await page.evaluate(() => window.__perms); if (n !== 1) r.fail(`${name}: iOS asked ${n} times (want 1)`); }
