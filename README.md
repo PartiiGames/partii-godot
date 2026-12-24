@@ -19,6 +19,7 @@ Licensed under MIT OR Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [L
 | `addons/partii/` | The addon: copy this folder into your game. Its [README](addons/partii/README.md) is the full guide. |
 | `addons/partii/partii.gd` | The `Partii` autoload (GDScript), the calls below. |
 | `addons/partii/partii-sdk.js` | The browser half: the Partii web SDK bundled with `web/partii-godot.ts`. Shipped inside the export. |
+| `addons/partii/partii-start.js` | A small script the plugin puts in the head of your exported `index.html`: it tells Partii when the first frame is on screen, or that the engine broke before it (Partii can then load the game once more by itself). Nothing to set up. |
 | `addons/partii/web/` | Its source and `build.sh`, to rebuild `partii-sdk.js`. |
 | `demo/` | One screen that uses every call: player, a cloud-saved counter, a leaderboard, the unlock, tilt. |
 | `web/partii.json` | An example manifest, copied next to `index.html` in your export. |
@@ -125,6 +126,7 @@ Then, with [Playwright](https://playwright.dev) installed (`npm i playwright`, o
 
 | Test | Needs | Checks |
 |---|---|---|
+| `node tests/web/start.mjs build/web` | nothing | The start script is in the exported page once, and says the first frame, or that the engine broke before it, once. |
 | `node tests/web/motion.mjs build/web` | nothing | An Android phone and an iPhone tilted the same way give the same `gravity()`; iOS asks for permission once, from a tap. |
 | `node tests/web/frame-motion.mjs build/web` | nothing | Inside a stand-in for Partii's frame (another origin, Partii's messages): Partii is asked first, its yes reloads the frame, then iOS is asked on the next tap and tilt goes live. |
 | `node tests/web/staging.mjs build/web` | a **staging** game: `PARTII_GAME`, `PARTII_KEY`, `PARTII_API` | Guest sign-in; three saves, a load and another save; a real conflict with another device (nothing lost); a score and the board; analytics accepted. Skipped without them. |

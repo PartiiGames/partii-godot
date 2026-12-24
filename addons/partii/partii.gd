@@ -160,6 +160,10 @@ func _ready() -> void:
 			push_warning("Partii: partii-sdk.js isn't in the export (add addons/partii/partii-sdk.js to include_filter)")
 	elif ClassDB.class_exists("PartiiNative"):
 		_nat = ClassDB.instantiate("PartiiNative")
+	if _web:
+		# The page's start script (partii-start.js) hears of the first frame from here as well.
+		await RenderingServer.frame_post_draw
+		JavaScriptBridge.eval("window.__partii_start && window.__partii_start.first()", true)
 
 func _notification(what: int) -> void:
 	if _nat == null or not _rooms_on:
