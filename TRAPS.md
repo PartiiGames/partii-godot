@@ -44,8 +44,10 @@ for i in st.get_node_count():
 
 ## Godot 4 on the web
 
-- **Threads off.** Partii's iPhone app (a WKWebView frame) isn't cross-origin isolated, so a threaded
-  export never starts there. Use a single-threaded export (Godot 4.3+).
+- **Threads off.** Threads need a cross-origin isolated page. Partii shows a game in a frame, which
+  only Chrome and Edge on a computer and Partii's Mac and iPhone apps (1.2.4 or later) isolate, and
+  only with `"threads": true` in `partii.json`. A threaded export never starts anywhere else: Safari,
+  Firefox, phone browsers, Partii's Android app. Use a single-threaded export (Godot 4.3+).
 - **No accelerometer.** `Input.get_accelerometer()` is zero on a Godot 4 web build. Use
   `Partii.gravity()`, which reads `devicemotion`.
 - **iOS and Android disagree on sign.** iOS reports `accelerationIncludingGravity` in CoreMotion's

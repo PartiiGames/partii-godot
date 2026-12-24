@@ -31,7 +31,10 @@ Licensed under MIT OR Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [L
 1. Get `addons/partii/` into your project: from Godot's **AssetLib** tab (search "Partii"), or copy the folder from this repo. The Asset Library zip holds only `addons/` (`.gitattributes`).
 2. **Project → Project Settings → Plugins:** enable **Partii**. This adds the `Partii` autoload.
 3. **Export → Web:**
-   - turn **Thread Support off** (Partii's iPhone app frame isn't cross-origin isolated);
+   - leave **Thread Support off** (Godot's default). Partii shows your game in a frame, and a threaded
+     export starts there only in Chrome and Edge on a computer and in Partii's Mac and iPhone apps
+     (1.2.4 or later), and only with `"threads": true` in your `partii.json`. In Safari, Firefox,
+     phone browsers and Partii's Android app it doesn't start;
    - under Resources, add `addons/partii/partii-sdk.js` to **Filters to export non-resource files**;
    - if you installed the release zip (native binaries), add
      `addons/partii/partii.gdextension, addons/partii/bin/*` to **Filters to exclude files/folders**.

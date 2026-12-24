@@ -10,8 +10,8 @@ really playing, and tells the game when the page is hidden, and reports analytic
 
 1. Copy `addons/partii/` into your project.
 2. Project → Project Settings → Plugins → enable **Partii**. This adds the `Partii` autoload.
-3. Export for **Web**. Use no threads: Partii's iPhone app frame isn't cross-origin isolated, so
-   turn off Thread Support in the Web preset.
+3. Export for **Web** with Thread Support off (Godot's default). A threaded export doesn't start in
+   Safari, Firefox, phone browsers or Partii's Android app.
 4. Put a `partii.json` next to `index.html` that declares what you use:
    ```json
    { "hardware": { "motion": "Tilt your phone to steer" } }
