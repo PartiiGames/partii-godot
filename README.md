@@ -104,8 +104,8 @@ device's guest), `sign_in_with_browser` (the guest's progress merges into the ac
       if player.reason == "sign_in_ended": show_message("You've been signed out. Sign in again."))
   ```
 - Builds: Linux x86_64, macOS universal (arm64 + x86_64, macOS 11+, Developer ID signed and
-  notarized), Windows x86_64 (built and tested on x86_64, on
-  GitHub's Windows runner, `.github/workflows/windows.yml`).
+  notarized; tested on both on GitHub's Mac runners, `.github/workflows/macos.yml`), Windows x86_64
+  (built and tested on x86_64, on GitHub's Windows runner, `.github/workflows/windows.yml`).
 - Web exports: add the exclude filter from Install step 3.
 
 Known issues are in [TRAPS.md](TRAPS.md#the-native-gdextension-rust-godot-rust).
