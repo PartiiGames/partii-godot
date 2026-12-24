@@ -24,7 +24,7 @@ Licensed under MIT OR Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [L
 | `demo/` | One screen that uses every call: player, a cloud-saved counter, a leaderboard, the unlock, tilt. |
 | `web/partii.json` | An example manifest, copied next to `index.html` in your export. |
 | `tests/web/` | Headless browser tests (Playwright) against the demo's web export. |
-| `icon.png`, `tools/` | The Asset Library icon (`tools/make-icon.py` draws it) and `tools/check-plugin-cfg.sh` (plugin.cfg name, author, version; the library zip holds only `addons/`). |
+| `icon.png`, `tools/` | The Asset Library icon (`tools/make-icon.py` draws it) and `tools/check-plugin-cfg.sh` (plugin.cfg name, author, version; the library zip holds only `addons/`). For a release: `tools/build-native.sh` (the native libraries), `tools/native-notices.sh` (their licenses) and `tools/release.sh` (the zip). |
 
 ## Install
 
