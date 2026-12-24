@@ -1,0 +1,66 @@
+# The Linux library, built and tested. By hand, or by a push to ci/linux*; never for pull requests. The file a release
+# ships is the one the first job builds: its sha256 is in the log, the second job tests that very file, and it's kept as
+# this run's artifact for a day. Nothing is published here.
+name: Linux
+on:
+  workflow_dispatch:
+  push:
+    branches: ["ci/linux*"]
+permissions:
+  contents: read
+jobs:
+  library:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - name: Source
+        run: git clone -q "https://github.com/$GITHUB_REPOSITORY" . && git checkout -q "$GITHUB_SHA"
+      - name: Rust, zig and cargo-zigbuild
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --no-self-update && rustup default 1.100.1
+          cd "$RUNNER_TEMP" && mkdir tools
+          curl -fsSL --retry 3 -o zig.tar.xz https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz
+          curl -fsSL --retry 3 -o zigbuild.tar.xz https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.25.1/cargo-zigbuild-x86_64-unknown-linux-gnu.tar.xz
+          sha256sum -c <<< "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a  zig.tar.xz
+          58b40e7992d49d967f0f024577d608524ef10dc125ea6edc5aa9ab5828c80ecd  zigbuild.tar.xz"
+          tar -xJf zig.tar.xz -C tools --strip-components=1 && tar -xJf zigbuild.tar.xz -C tools --strip-components=1
+          echo "$PWD/tools" >> "$GITHUB_PATH"
+      - name: Build
+        id: build
+        run: |
+          tools/build-native.sh linux
+          lib=dist/native/libpartii_godot.linux.x86_64.so
+          glibc=$(objdump -T "$lib" | grep -oE 'GLIBC_[0-9.]+' | cut -d_ -f2 | sort -Vu | tail -1)
+          echo "needs glibc $glibc"
+          [ "$(printf '%s\n' "$glibc" 2.31 | sort -V | tail -1)" = 2.31 ] || { echo "newer than 2.31"; exit 1; }
+          sha=$(sha256sum < "$lib" | cut -c1-64)
+          echo "library sha256: $sha"
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-library
+          path: dist/native/libpartii_godot.linux.x86_64.so
+          if-no-files-found: error
+          retention-days: 1
+  test:
+    needs: library
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SHA256: ${{ needs.library.outputs.sha256 }}
+    steps:
+      - name: Source
+        run: git clone -q "https://github.com/$GITHUB_REPOSITORY" . && git checkout -q "$GITHUB_SHA"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-library
+          path: library
+      - name: Test
+        run: tests/native/linux.sh library/libpartii_godot.linux.x86_64.so "$SHA256"
+      - name: Test on Ubuntu 20.04 (glibc 2.31)
+        run: |
+          docker run --rm -e SHA256 -v "$PWD:/w" -w /w ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214 bash -c '
+            { apt-get update && apt-get install -y --no-install-recommends ca-certificates curl jq unzip; } > /tmp/apt.txt 2>&1 || { tail /tmp/apt.txt; exit 1; }
+            tests/native/linux.sh library/libpartii_godot.linux.x86_64.so "$SHA256"'

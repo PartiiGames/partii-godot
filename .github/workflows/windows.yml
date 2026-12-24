@@ -1,11 +1,11 @@
-# The Windows library, built and tested. By hand, or by a push to ci/*; never for pull requests. The file a release ships
+# The Windows library, built and tested. By hand, or by a push to ci/windows*; never for pull requests. The file a release ships
 # is the one the first job builds: its sha256 is in the log, the second job tests that very file, and it's kept as this
 # run's artifact for a day. Nothing is published here.
 name: Windows
 on:
   workflow_dispatch:
   push:
-    branches: ["ci/*"]
+    branches: ["ci/windows*"]
 permissions:
   contents: read
 jobs:

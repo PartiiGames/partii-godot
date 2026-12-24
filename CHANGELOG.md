@@ -14,6 +14,9 @@ warning into an error (both are off by default): then write `await` or assign th
   `player_gone`. On desktop, a sign-in that ended is now told; before, the player quietly became a guest.
 - **A game that can't start:** your exported page carries a small script that tells Partii when the first frame is
   on screen, or that the engine broke before it. Nothing to set up; export again.
+- **Desktop libraries:** each one signs in, saves, and makes and joins rooms in headless Godot 4.6: Linux x86_64 on
+  Ubuntu 24.04 and 20.04, macOS on Apple silicon (macOS 26) and Intel (macOS 15), Windows x86_64 on Windows Server
+  2025. The Linux library needs glibc 2.31 or later. The macOS library is signed and notarized.
 - **Threads:** the README now says where a threaded web export starts. Leave Thread Support off.
 
 **Updating:** replace the whole `addons/partii/` folder. Desktop games also need the new libraries from the release

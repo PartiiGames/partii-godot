@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the native libraries for a release into dist/native/, from native/Cargo.lock.
-#   tools/build-native.sh linux      on Linux, with cargo-zigbuild and zig (glibc 2.31 and later)
+#   tools/build-native.sh linux      on Linux, with cargo-zigbuild 0.25.1 and zig 0.17.1, as .github/workflows/linux.yml (glibc 2.31 and later)
 #   tools/build-native.sh windows    on Windows, with Microsoft's C++ tools, in Git's bash (.github/workflows/windows.yml)
 #   tools/build-native.sh macos      on a Mac: universal, macOS 11 and later, signed and notarized
 # macos needs SIGN_IDENTITY ("Developer ID Application: ...") and NOTARY_PROFILE (a `notarytool store-credentials`
